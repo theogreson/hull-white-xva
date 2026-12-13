@@ -1,8 +1,31 @@
-# Hull-White Monte-Carlo XVA Engine (CVA / DVA / FVA)
+<h1 align="center">Hull-White Monte-Carlo XVA Engine</h1>
 
-Monte-Carlo engine that computes **counterparty credit risk exposures** and **valuation adjustments (CVA, DVA, FVA)** for an interest rate swap, with rates simulated under a **one-factor Hull-White model** fitted to the initial yield curve. Includes a **sensitivity analysis** of CVA to rate volatility, credit spreads, rate levels and mean reversion.
+<p align="center">
+  <b>What does it cost a bank if its counterparty defaults?</b><br>
+  20,000 simulated interest rate scenarios, turned into exposures, CVA, DVA and FVA.
+</p>
 
-![Exposure profile](results/exposure_profile.png)
+<p align="center">
+  <img src="results/exposure_animation.gif" width="540" alt="Animation: 20,000 simulated values of a 10-year interest rate swap, with the expected exposure and the 95% PFE. CVA is about 33,000 euros, and exposures are within 2% of exact swaption prices.">
+</p>
+
+<p align="center">
+  <a href="#what-it-does">What it does</a> ·
+  <a href="#results">Results</a> ·
+  <a href="#validation">Validation</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#assumptions-and-limits">Limits</a>
+</p>
+
+This Python engine computes **counterparty credit risk exposures** and **valuation adjustments (CVA, DVA, FVA)** for an interest rate swap. Rates follow a **one-factor Hull-White model** fitted to the initial yield curve. It also measures how CVA reacts to rate volatility, credit spreads, rate levels and mean reversion.
+
+## Quick start
+
+```bash
+pip install -r requirements.txt
+python -m pytest -q       # 11 tests
+python run_analysis.py    # results/ : charts + sensitivities.csv
+```
 
 ## What it does
 
@@ -20,7 +43,11 @@ Monte-Carlo engine that computes **counterparty credit risk exposures** and **va
    - Default probabilities from CDS spreads with the credit triangle `λ = s / (1 − R)`.
 6. **Sensitivities**: finite differences with common random numbers (same seed), so bumps are not drowned in Monte-Carlo noise.
 
-## Results (10Y payer swap, notional 10M, a = 5%, σ = 100 bp, counterparty spread 150 bp, R = 40%)
+## Results
+
+10Y payer swap, notional €10M, a = 5%, σ = 100 bp, counterparty spread 150 bp, R = 40%. Amounts in euros.
+
+![Exposure profile](results/exposure_profile.png)
 
 | Metric | Value |
 |---|---|
@@ -60,7 +87,7 @@ These figures use one fixed seed. Over 30 seeds, the CVA averages 33,080 with a 
   <img src="results/cva_vs_credit_spread.png" width="45%" />
 </p>
 
-## Validation (tests/)
+## Validation
 
 The engine is checked against no-arbitrage identities, not just "it runs":
 
@@ -71,11 +98,7 @@ The engine is checked against no-arbitrage identities, not just "it runs":
 - **Closed-form benchmark**: just after each payment date, the discounted expected exposure is the price of a payer swaption on the remaining swap. The simulation matches the analytic Hull-White price (Jamshidian decomposition) within 2% at all 19 dates.
 - CVA = 0 without default risk, and it increases with spread, volatility and (for a payer swap) rate level.
 
-```bash
-pip install -r requirements.txt
-python -m pytest -q       # 11 tests
-python run_analysis.py    # results/ : charts + sensitivities.csv
-```
+All checks are in `tests/`.
 
 ## Assumptions and limits
 
