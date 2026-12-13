@@ -3,7 +3,17 @@
 import numpy as np
 import pytest
 
-from xva import HullWhite, InterestRateSwap, NelsonSiegelCurve, XVAInputs, discount_factors, par_rate, run_xva, swap_values
+from xva import (
+    HullWhite,
+    InterestRateSwap,
+    NelsonSiegelCurve,
+    XVAInputs,
+    discount_factors,
+    par_rate,
+    payer_swaption_price,
+    run_xva,
+    swap_values,
+)
 from xva.adjustments import cva
 
 CURVE = NelsonSiegelCurve()
@@ -65,7 +75,18 @@ def test_discounted_swap_value_is_martingale(rates):
         fixed_cf = swap.notional * swap.fixed_rate * swap.accrual
         paid += (D[:, idx] * (float_cf - fixed_cf)).mean()
     total = (D[:, k] * values[:, k]).mean() + paid
-    assert abs(total) < 2e-3 * swap.notional
+    assert abs(total) < 2.5e-4 * swap.notional  # about 5 Monte-Carlo standard deviations
+
+
+def test_discounted_exposure_matches_swaption_prices():
+    """Just after each payment date, the discounted EPE is a payer swaption price (closed form)."""
+    inputs = XVAInputs()
+    res = run_xva(inputs)
+    model = HullWhite(a=inputs.a, sigma=inputs.sigma, curve=inputs.curve)
+    swap = InterestRateSwap(inputs.notional, res.fixed_rate, inputs.maturity, inputs.frequency)
+    for t in swap.payment_times[:-1]:
+        k = int(np.argmin(np.abs(res.profile.times - t)))
+        assert res.profile.discounted_epe[k] == pytest.approx(payer_swaption_price(model, swap, t), rel=0.03)
 
 
 def test_cva_is_zero_without_default_risk():

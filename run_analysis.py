@@ -18,6 +18,7 @@ from xva.adjustments import cva  # noqa: E402
 
 RESULTS = Path(__file__).parent / "results"
 BP = 1e-4
+N_SEEDS = 30  # independent runs used to estimate the Monte-Carlo error on CVA
 
 
 def fmt(x):
@@ -40,6 +41,9 @@ def main():
     print(f"DVA                     : {fmt(base.dva)}")
     print(f"FVA (FCA - FBA)         : {fmt(base.fva)}  (FCA {fmt(base.fca)}, FBA {fmt(base.fba)})")
     print(f"Total adjustment        : {fmt(base.total_adjustment)}  (-CVA + DVA - FVA)")
+
+    seed_cva = [run_xva(base_inputs.bumped(seed=s), fixed_rate=fixed).cva for s in range(N_SEEDS)]
+    print(f"CVA over {N_SEEDS} seeds       : mean {fmt(np.mean(seed_cva))}, std {fmt(np.std(seed_cva, ddof=1))}")
 
     # ------------------------------------------------------------------ exposure profile plot
     fig, ax = plt.subplots(figsize=(8, 4.5))

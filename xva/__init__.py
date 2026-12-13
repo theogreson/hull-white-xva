@@ -4,6 +4,7 @@ from .curve import NelsonSiegelCurve
 from .engine import XVAInputs, XVAResult, run_xva
 from .hull_white import HullWhite, discount_factors
 from .swap import InterestRateSwap, par_rate, swap_values
+from .swaption import payer_swaption_price
 
 __all__ = [
     "NelsonSiegelCurve",
@@ -12,6 +13,7 @@ __all__ = [
     "InterestRateSwap",
     "par_rate",
     "swap_values",
+    "payer_swaption_price",
     "XVAInputs",
     "XVAResult",
     "run_xva",

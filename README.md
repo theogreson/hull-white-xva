@@ -31,6 +31,8 @@ Monte-Carlo engine that computes **counterparty credit risk exposures** and **va
 | DVA (own spread 100 bp) | 19,435 |
 | FVA (funding spread 50 bp) | 1,714 |
 
+These figures use one fixed seed. Over 30 seeds, the CVA averages 33,080 with a standard deviation of about 100, so read it as **about 33,000**.
+
 **CVA sensitivities (per 1 bp):** Vega 305 · CS01 197 · IR01 291
 
 | Scenario | CVA | Δ CVA |
@@ -47,7 +49,8 @@ Monte-Carlo engine that computes **counterparty credit risk exposures** and **va
 
 ### How to read these results
 
-- **Volatility** is the main driver: CVA is almost linear in σ, because exposure (an option-like payoff `max(V, 0)`) grows with the dispersion of future rates.
+- **Volatility and rate level** have similar effects on CVA here (305 and 291 per 1 bp), ahead of the credit spread (197).
+- **Volatility**: CVA is almost linear in σ, because exposure (an option-like payoff `max(V, 0)`) grows with the dispersion of future rates.
 - **Rates**: for a *payer* swap, higher rates push the trade into the money, so exposure and CVA rise (IR01 > 0).
 - **Credit spread**: CVA rises with the spread but slightly less than linearly (survival effect).
 - **Mean reversion**: stronger mean reversion dampens long-term rate dispersion, so it lowers exposure and CVA.
@@ -65,11 +68,12 @@ The engine is checked against no-arbitrage identities, not just "it runs":
 - **Martingale test**: `E[D(0,T)] = P(0,T)` from the simulation (within 0.2%).
 - `E[D(0,t)·P(t,T)] = P(0,T)` checks the bond formula against the simulated paths.
 - The par swap is worth zero at inception, and the discounted swap value plus discounted past cash flows is a martingale.
+- **Closed-form benchmark**: just after each payment date, the discounted expected exposure is the price of a payer swaption on the remaining swap. The simulation matches the analytic Hull-White price (Jamshidian decomposition) within 2% at all 19 dates.
 - CVA = 0 without default risk, and it increases with spread, volatility and (for a payer swap) rate level.
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q       # 10 tests
+python -m pytest -q       # 11 tests
 python run_analysis.py    # results/ : charts + sensitivities.csv
 ```
 
@@ -96,6 +100,7 @@ xva/
   curve.py        Nelson-Siegel curve: P(0,t), f(0,t), parallel shifts
   hull_white.py   Hull-White 1F: exact simulation, bond prices, discount factors
   swap.py         IRS definition, par rate, path-wise valuation
+  swaption.py     Closed-form payer swaption price (benchmark for exposures)
   exposure.py     EE, ENE, PFE, discounted exposures
   adjustments.py  CVA, DVA, FVA
   engine.py       End-to-end pipeline with bumpable inputs
